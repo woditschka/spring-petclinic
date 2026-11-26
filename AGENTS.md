@@ -1,7 +1,7 @@
-<!-- harness: 2026-10-30 -->
-# CLAUDE.md
+<!-- harness: 2026-11-26 -->
+# AGENTS.md
 
-This file provides guidance to Claude Code when working with code in this repository.
+This file provides guidance to the agent tool working with code in this repository.
 
 ## Project Overview
 
@@ -19,7 +19,7 @@ spring-petclinic: The canonical Spring Boot sample application: a veterinary cli
 
 ## Memory
 
-Durable knowledge lives in this repo — `CLAUDE.md` and `docs/` — and in the harness's skills and agents. Do not write to the auto-memory store at `~/.claude/projects/.../memory/`. If a fact is worth remembering across sessions, it is worth committing. If the user asks to "remember" something, edit the right file in the repo instead of saving a memory.
+Durable knowledge lives in this repo — `AGENTS.md` and `docs/` — and in the harness's skills and agents. In Claude Code, do not write to the auto-memory store at `~/.claude/projects/.../memory/`. If a fact is worth remembering across sessions, it is worth committing. If the user asks to "remember" something, edit the right file in the repo instead of saving a memory. `AGENTS.md` is the one rules file. Never create `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md`: Claude Code reads such a file in place of `AGENTS.md`. Never create `.github/copilot-instructions.md`: Copilot CLI reads it on top of `AGENTS.md`. The one exception is a root `CLAUDE.md` holding only the line `@AGENTS.md`, which the project owner adds for a Claude Code session that cannot load `AGENTS.md`.
 
 ## Agent Usage (Mandatory)
 
@@ -31,7 +31,7 @@ For the harness shape — the four nested loops, the slice definition, agent rol
 
 Mid-slice, run `python3 scripts/handoff.py route` after each dispatch returns and follow its decision. A dispatch returns when the agent's completion arrives, never when the tool call does: a background agent still running means the turn is not over. The JSON names the decision kind (`dispatch`, `blocked`, `escalate`), the next agent(s), the matched `rule`, and the context to relay; `blocked` always halts for a human. Dispatch the `pipeline-coordinator` only for `escalate` decisions and for classifying an untriaged fresh request — never for a transition `route` already decided. A pick the `next` skill already triaged — `route`'s `no-active-slice` escalate included — records its `intake-decision` and follows the `intake-ready` dispatch. A recovery dispatch assembles its prompt from the section the `handoff-routing` skill § Handoff Conditions maps to the decision's `rule`; a reviewer dispatch carries a paste-ready `prompt_note` — append it verbatim as the prompt's final sentence, composing no round context. A `process-findings` decision with `halt_after: true` halts after the dispatch returns (`handoff-routing` § Blocking). For direct invocation when the target agent is known, use the agent selection table in the `handoff-routing` skill.
 
-**Discussions run in root.** A feature or architecture discussion is a conversation, and subagents cannot converse — root conducts it per `agentic-harness.md` § Conversations Stay in Root (the `handoff-routing` skill). Slice intake runs under the `intake` skill and exits by recording an `intake-decision` — the owner's request and decisions, quoted verbatim. A design discussion loads `design-validation` directly. `route` then dispatches the product expert on the record, even when recorded non-goals make the outcome look foregone. Root relays and quotes; it never authors a product or design statement. A specialist can open one mid-dispatch: a `consultation-request` targeting `human` halts the pipeline (`human-consultation`) until root records the human's answer as the `consultation-response`. A scope question never ends the session in prose. When no reply can arrive — or when unsure — record and proceed: fresh intake seeds an `intake-decision` from the request as stated; a mid-slice question dispatches the owning expert with the question as stated. A conflict pauses as its recorded `consultation-request`, never an unrecorded refusal. The shortcut covers questions, never answers: root never authors a `consultation-response`, and `author: "human"` marks a human's actual words. Absent a reply, the recorded pause is the session's correct end. The seed license lapses while a `consultation-request` targeting `human` is pending: that pause resolves only through the human's reply, never through a re-seeded intake. An answer that only restates the request decides nothing — the request is never the override.
+**Discussions run in root.** A feature or architecture discussion is a conversation, and subagents cannot converse — root conducts it per `agentic-harness.md` § Conversations Stay in Root (the `handoff-routing` skill). Slice intake runs under the `intake` skill and exits by recording an `intake-decision` — the owner's request and decisions, quoted verbatim. A design discussion loads `design-validation` directly. `route` then dispatches the product expert on the record, even when recorded non-goals make the outcome look foregone. Root relays and quotes; it never authors a product or design statement. A specialist can open one mid-dispatch: a `consultation-request` targeting `human` halts the pipeline (`human-consultation`) until root records the human's answer as the `consultation-response`. When the intake recorded the owner absent (`owner_present: false`), `route` resumes the requester on the recorded decisions instead (`owner-absent`), once; root relays the decisions and composes no answer. A scope question never ends the session in prose. When no reply can arrive — or when unsure — record and proceed: fresh intake seeds an `intake-decision` from the request as stated; a mid-slice question dispatches the owning expert with the question as stated. A conflict pauses as its recorded `consultation-request`, never an unrecorded refusal. The shortcut covers questions, never answers: root never authors a `consultation-response`, and `author: "human"` marks a human's actual words. Absent a reply, the recorded pause is the session's correct end. The seed license lapses while a `consultation-request` targeting `human` is pending: that pause resolves only through the human's reply, never through a re-seeded intake. An answer that only restates the request decides nothing — the request is never the override.
 
 **Skip agents for** work that leaves no pipeline artifact to audit: git operations, one-off commands, answering questions about the codebase. A scope decline is never artifact-less: the expert's `consultation-request` is the deliverable, so the conflict dispatches rather than ends the session. **Use review agents for** formal code reviews: "review changes" or "review code" triggers the review agents, never direct implementation.
 
@@ -51,7 +51,7 @@ Trimming covers connective prose, never content a hop exists to deliver. The hum
 
 ### Confirmation Discipline
 
-CLAUDE.md is the legitimate channel for pre-authorizing routine activity, and pipeline work is routine. Authorization granted for a slice covers every routine hop inside that slice until the user scope-limits. Do not re-ask the user to second-guess a clean `route` or `pipeline-coordinator` decision.
+AGENTS.md is the legitimate channel for pre-authorizing routine activity, and pipeline work is routine. Authorization granted for a slice covers every routine hop inside that slice until the user scope-limits. Do not re-ask the user to second-guess a clean `route` or `pipeline-coordinator` decision.
 
 **Pause and confirm before:**
 
@@ -59,8 +59,10 @@ CLAUDE.md is the legitimate channel for pre-authorizing routine activity, and pi
 - Destructive git: `reset --hard`, `branch -D`, `push --force`, `clean -fd`, history rewrites on shared branches, `--no-verify` / `--no-gpg-sign`.
 - A pipeline verdict that pushes the slice past its PRD scope, shortcuts a stage, or escalates a block — the owning skills (`design-validation`, `review-workflow`, `handoff-routing`) define these verdicts and when they fire.
 - A second consecutive review failure on the same slice.
-- Edits to durable instructions (`CLAUDE.md`, `docs/`, the harness's agents and skills) that are *not* the active slice's declared implementation target.
+- Edits to durable instructions (`AGENTS.md`, `docs/`, the harness's agents and skills) that are *not* the active slice's declared implementation target.
 - The user's previous message contains a question, doubt, or disagreement — answer it before proceeding.
+
+The pipeline-verdict and review-failure pauses wait for a present owner. When the slice's `intake-decision` carries `owner_present: false`, they do not pause: the engine's ceilings decide (three fix rounds, the critical-only bar, non-convergence), and the run records its open points. The pauses on outward-facing actions, destructive git, and durable instructions stand regardless.
 
 **Do not pause for:**
 
@@ -116,14 +118,14 @@ Pipeline logic lives in skills, not in agent definitions. All three tools read t
 | `change-grading` | Grade a passing change for how much human attention it deserves before merge (advisory) |
 | `document-writing` | Writing standards every author follows; review checklist, validation categories, and prohibited patterns the doc-reviewer enforces |
 | `doc-sync` | Synchronize documentation with codebase after implementation |
-| `doctor` | Deterministic blocking validation of `docs/` against the harness-project API (roster, sections, slots, channel invariants) |
+| `doctor` | Deterministic blocking validation of the project against the harness-project API (brief roster, sections, slots, channel invariants, the rules file) |
 | `derive-briefs` | Draft the `docs/` briefs by surveying an existing codebase, marking every statement derived, confirmed, or not recoverable |
 | `audit-docs` | Audit `docs/` against the high bar — runs the doctor (structure) then the advisory judgment review, each doc individually and cross-document |
 | `ship` | Run quality gate, commit, and push in one step |
 | `prepare-ship` | Close a feature before it ships. Draft ADRs, those not yet on the default branch, fold into one per decision; unpushed commits regroup into one per concern after one confirmation; the whole-feature review closes it. Never rewrites a commit a remote holds, never pushes |
 | `next` | Reset scratch and rank the next requirement from the PRD, git history, and the tracker connector |
 
-This table is the stack-agnostic core. When a stack ships its own skills (for example an IDE oracle), the project CLAUDE.md catalogues them in a **Stack-specific skills** chapter; they sit in the same skill directory.
+This table is the stack-agnostic core. When a stack ships its own skills (for example an IDE oracle), the project AGENTS.md catalogues them in a **Stack-specific skills** chapter; they sit in the same skill directory.
 
 ### Reference
 

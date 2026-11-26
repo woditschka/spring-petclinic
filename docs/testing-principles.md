@@ -1,7 +1,7 @@
 <!-- harness: 2026-10-30 -->
 # Testing Principles
 
-This document defines how this project writes, structures, and organizes tests. The principles are language-agnostic; language-specific conventions live in the project's `CLAUDE.md`.
+This document defines how this project writes, structures, and organizes tests. The principles are language-agnostic; language-specific conventions live in the project's `AGENTS.md`.
 
 ## Tests Are Specifications
 
@@ -95,7 +95,7 @@ Prefer real implementations over mocks in all layers.
 | **Never mock internal code** | Internal packages, domain objects, and services use real implementations. |
 | **Hand-write mocks** | When mocking is necessary, prefer hand-written simple implementations. A mock framework is a last resort, not the default. The slice's design record names the double per boundary. |
 
-**The one sanctioned mock is the framework's in-process web test harness.** It stands in for the HTTP transport — a system boundary — while driving the framework's real dispatch, binding, and validation machinery. Use it for web-layer tests. The project's `CLAUDE.md` names the concrete harness for this stack.
+**The one sanctioned mock is the framework's in-process web test harness.** It stands in for the HTTP transport — a system boundary — while driving the framework's real dispatch, binding, and validation machinery. Use it for web-layer tests. The project's `AGENTS.md` names the concrete harness for this stack.
 
 **Mock-framework stubs are tolerated, not encouraged.** The existing suite stubs collaborators with a mock framework, and that usage may stay. A new test reaches for a real implementation or a hand-written double first; a framework stub is a conscious exception, chosen only when neither fits. The goal is that new code finds better seams to test through, not that old tests get rewritten.
 
