@@ -61,8 +61,6 @@ __pycache__/
 .claude/templates/*
 .github/agents/*
 .opencode/agents/*
-.junie/agents/*
-.junie/config.json
 schemas/scratch/*
 scripts/gate.sh
 scripts/handoff.py
@@ -83,7 +81,6 @@ scripts/grading/config.py
 scripts/grading/features.py
 scripts/grading/handoff_facts.py
 scripts/grading/planner.py
-scripts/changeset.sh
 scripts/doctor.py
 scripts/doctor-expectations.toml
 scripts/tests/__init__.py
@@ -148,3 +145,8 @@ scripts/tests/handoff/test_repository.py
 scripts/tests/handoff/test_non_goals.py
 scripts/tests/handoff/test_autofix.py
 scripts/tests/handoff/test_gates.py
+.vibe/agents/*
+scripts/changeset/baseline.py
+scripts/tests/test_review_baseline.py
+scripts/tests/test_append_hardening.py
+scripts/tests/handoff/test_routing_guarantees.py

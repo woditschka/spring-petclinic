@@ -5,11 +5,11 @@
 <!-- AGENT: Source code is authoritative for types, interfaces, parameters, and constant values. Name each contract once, say what it guarantees and which requirement it implements, and point at the source file. Do not transcribe fields, parameters, or constant literals — in a table OR in prose. They rot when the code changes and add no design information. -->
 <!-- AGENT: Cross-reference prd.md for requirements, adr/ for decisions. -->
 
-> **Provenance: derived from code, partly confirmed.** Every statement in this document was read off the working tree at the bootstrap survey and describes what the code demonstrably does. A human has since confirmed the demonstration framing, the persistence-entity exception, and the behaviors listed under [Known Defects](#known-defects) as defects. Everything else remains unconfirmed against intent. Where the code shows a decision but not its reason, the reason is absent here by design — it is not inferred. The `Implements` column links each contract to the requirements it serves. Those requirements are themselves derived and provisional. A link therefore records that this code satisfies that statement, not that it was built to it. Open questions from the survey are listed under [Open Questions from the Survey](#open-questions-from-the-survey).
+> **Provenance: derived from code, partly confirmed.** Every statement in this document was read off the working tree at the bootstrap survey and describes what the code demonstrably does. A human has since confirmed the demonstration framing, the persistence-entity exception, and the [Known Defects](#known-defects) rows not marked unconfirmed. Everything else remains unconfirmed against intent. Where the code shows a decision but not its reason, the reason is absent here by design — it is not inferred. The `Implements` column links each contract to the requirements it serves. Those requirements are themselves derived and provisional. A link therefore records that this code satisfies that statement, not that it was built to it. Open questions from the survey are listed under [Open Questions from the Survey](#open-questions-from-the-survey).
 
 ## Overview
 
-PetClinic is a single-deployable Spring Boot web application managing a veterinary practice's records. It covers the owners who bring animals in, the pets they own, the visits those pets make, and the veterinarians and specialties the clinic employs. It is a server-rendered application — the browser receives complete HTML pages, and there is no client-side application layer and no JSON API for the primary workflows.
+PetClinic is a single-deployable Spring Boot web application managing a veterinary clinic's records. It covers the owners, the pets they own, the visits those pets make, and the veterinarians and specialties the clinic employs. It is a server-rendered application — the browser receives complete HTML pages, and there is no client-side application layer and no JSON API for the primary workflows.
 
 The architecture is a conventional layered Spring MVC application organized by feature package rather than by technical layer. Each feature package holds its own entities, its Spring Data repository interfaces, and its controllers together; there is no service layer between controller and repository. Controllers depend on repository interfaces directly, and the repository interfaces are declarative — Spring Data derives their implementations at runtime from method names and a small number of explicit queries. Persistence is JPA over a relational database, and the JPA mapping annotations live on the domain classes themselves rather than on a separate persistence model.
 
@@ -17,7 +17,7 @@ Two consequences of that shape are load-bearing. First, the `Owner` entity is th
 
 Second, business rules that a domain-centric design would place inside the model live instead in the controllers and in the framework's validation machinery. Form-level rules sit in bean-validation annotations on the entities. Cross-field and cross-entity rules sit in controller methods and in a standalone `Validator`.
 
-The `system` package holds cross-cutting web and infrastructure configuration — caching, locale resolution, and two trivial controllers. The `model` package holds mapped superclasses shared by the feature packages; it is the one package every other package depends on, and it depends on none of them.
+The `system` package holds cross-cutting web and infrastructure configuration — caching, locale resolution, and two trivial controllers. The `model` package holds mapped superclasses shared by the feature packages; the feature packages depend on it, and it depends on none of them.
 
 The application is designed to run against three relational databases — an embedded in-memory H2 by default, and MySQL or PostgreSQL under a Spring profile. Schema and seed data are supplied as per-vendor SQL scripts run at startup; JPA schema generation is switched off. The build additionally supports GraalVM native-image compilation, which is why a runtime-hints registrar is present.
 
@@ -50,13 +50,13 @@ src/main/resources
 └── static/                           — static web assets
 ```
 
-**Package dependency direction, as observed.** `owner`, `vet`, and `system` each depend on `model`. `owner` and `vet` do not reference each other. `system` does not reference `owner` or `vet`. `model` references none of them. The dependency graph is therefore acyclic today. There is no automated modularity test enforcing this — it holds by current fact, not by construction.
+**Package dependency direction, as observed.** `owner` and `vet` each depend on `model`. `owner` and `vet` do not reference each other. `system` references none of the three. The root package's runtime-hints registrar references `model` and `vet`. `model` references none of them. The dependency graph is therefore acyclic today. No modularity test enforces this: it holds by current fact, not by construction. The boundary rule stands in `architecture-principles.md` § Module Boundaries, and review applies it from imports.
 
-**Standing against `architecture-principles.md`.** Two of the three gaps that survey found are now settled, and one remains open.
+**Standing against `architecture-principles.md`.** One gap is covered by an exception, and two stand open.
 
-The mutable-entity gap is **resolved by a scoped exception**, granted 2026-07-31. That brief's *Scoped exception: framework-mapped persistence entities* covers the persisted types here on three counts: mutability, absent construction-time invariants, and the mapping they carry. Every other closed property still binds them, and every non-entity type realizes the closed properties in full.
+The mutable-entity gap is **covered by a scoped exception** (confirmed 2026-07-31) — [ADR: Scoped Exception for Framework-Mapped Persistence Entities](adr/2026-11-30-scoped-exception-for-persistence-entities.md). That brief's *Scoped exception: framework-mapped persistence entities* covers the persisted types here on three counts: mutability, absent construction-time invariants, and the mapping they carry. Every other closed property still binds them, and every non-entity type realizes the closed properties in full.
 
-Two gaps remain, and the exception covers **neither**. No modularity test enforces the package boundaries, so the acyclic dependency graph holds by fact rather than by construction. Business rules sit in controllers rather than in an independently testable core. That breaches the *Web controller* row of the pattern catalog, which admits no business rule. [testing-principles.md](testing-principles.md#test-pyramid) records the same gap as the reason the test-shape target is not met. Both are listed under [Open Questions from the Survey](#open-questions-from-the-survey).
+Two gaps stand open, and the exception covers **neither**. No modularity test enforces the package boundaries, so review holds them and the acyclic dependency graph holds by fact. Business rules sit in controllers rather than in an independently testable core. That breaches the *Web controller* row of the pattern catalog, which admits no business rule. [testing-principles.md](testing-principles.md#test-pyramid) records the same gap as the reason the test-shape target is not met. Both are listed under [Open Questions from the Survey](#open-questions-from-the-survey).
 
 ## Constants
 
@@ -71,9 +71,9 @@ Page size for owner listing and for vet listing is a local variable in each cont
 
 ## Contracts
 
-Each row names a public type once and points at the file that owns its signature. `Implements` cites the requirements in `docs/prd.md` that the type serves.
+Each row names a type once and points at the file that owns its signature. `Implements` cites the requirements in `docs/prd.md` that the type serves.
 
-An `Implements` value of `—` marks a contract serving no single requirement. Three kinds appear: the bootstrap entry point, the native-image registrar, and the mapped superclasses. The superclasses carry shared state for every persisted type rather than implementing a behavior.
+An `Implements` value of `—` marks a contract serving no single requirement. The kinds are the bootstrap entry point, the native-image registrar, the mapped superclasses, and the serialization wrapper. The superclasses carry shared state for every persisted type rather than implementing a behavior.
 
 **One requirement has no contract.** `REQ-LANG-002` — no hard-coded user-facing text, and no partly translated language — is a property of the message bundles and templates, not of any type. It is enforced at build time by a test that walks the templates and compares every bundle's keys. The guarantee lives in the test and the resources; nothing in the Contracts table can carry it.
 
@@ -87,22 +87,22 @@ An `Implements` value of `—` marks a contract serving no single requirement. T
 | `NamedEntity` | Mapped superclass adding a validated name to `BaseEntity` | `src/main/java/org/springframework/samples/petclinic/model/NamedEntity.java` | — |
 | `Person` | Mapped superclass adding validated first and last names to `BaseEntity` | `src/main/java/org/springframework/samples/petclinic/model/Person.java` | — |
 | `Owner` | Persisted owner; owns its pets by cascade and is the entry point for adding a visit to one of them | `src/main/java/org/springframework/samples/petclinic/owner/Owner.java` | REQ-OWN-001, REQ-OWN-003, REQ-PET-002, REQ-VIS-001 |
-| `Pet` | Persisted pet; owns its visits by cascade and references its type | `src/main/java/org/springframework/samples/petclinic/owner/Pet.java` | REQ-PET-001, REQ-OWN-003, REQ-VIS-002 |
-| `PetType` | Persisted lookup value naming a species | `src/main/java/org/springframework/samples/petclinic/owner/PetType.java` | REQ-PET-001 |
-| `Visit` | Persisted appointment record against a pet; defaults its date forward on construction | `src/main/java/org/springframework/samples/petclinic/owner/Visit.java` | REQ-VIS-001 |
+| `Pet` | Persisted pet; owns its visits by cascade and references its pet type | `src/main/java/org/springframework/samples/petclinic/owner/Pet.java` | REQ-PET-001, REQ-OWN-003, REQ-VIS-002 |
+| `PetType` | Persisted lookup value classifying a pet | `src/main/java/org/springframework/samples/petclinic/owner/PetType.java` | REQ-PET-001 |
+| `Visit` | Persisted dated record of a pet's visit; defaults its date forward on construction | `src/main/java/org/springframework/samples/petclinic/owner/Visit.java` | REQ-VIS-001 |
 | `OwnerRepository` | Spring Data JPA repository for owners; the sole write path for the owner–pet–visit graph. Supports prefix search by last name with paging | `src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java` | REQ-OWN-001, REQ-OWN-002, REQ-OWN-003, REQ-OWN-004, REQ-PET-001, REQ-VIS-001 |
 | `PetTypeRepository` | Spring Data JPA repository for pet types, returning them in name order | `src/main/java/org/springframework/samples/petclinic/owner/PetTypeRepository.java` | REQ-PET-001 |
 | `OwnerController` | Server-rendered owner workflows: create, edit, search with paging, and detail | `src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java` | REQ-OWN-001, REQ-OWN-002, REQ-OWN-003, REQ-OWN-004 |
 | `PetController` | Server-rendered pet workflows nested under an owner: create and edit, including duplicate-name and future-birth-date rejection | `src/main/java/org/springframework/samples/petclinic/owner/PetController.java` | REQ-PET-001, REQ-PET-002, REQ-PET-003, REQ-PET-004 |
 | `VisitController` | Server-rendered visit booking for a pet, rejecting non-future dates | `src/main/java/org/springframework/samples/petclinic/owner/VisitController.java` | REQ-VIS-001, REQ-VIS-002 |
 | `PetTypeFormatter` | Spring MVC formatter translating between a pet type and its display name during form binding | `src/main/java/org/springframework/samples/petclinic/owner/PetTypeFormatter.java` | REQ-PET-001 |
-| `PetValidator` | Spring `Validator` enforcing the required-field rules for pet forms that bean validation does not cover | `src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java` | REQ-PET-001 |
+| `PetValidator` | Spring `Validator` enforcing the required-field and name-length rules for pet forms that bean validation does not cover | `src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java` | REQ-PET-001 |
 | `Vet` | Persisted veterinarian; exposes specialties sorted by name | `src/main/java/org/springframework/samples/petclinic/vet/Vet.java` | REQ-VET-001 |
 | `Specialty` | Persisted lookup value naming a veterinary specialty | `src/main/java/org/springframework/samples/petclinic/vet/Specialty.java` | REQ-VET-001 |
 | `Vets` | Serialization wrapper giving the vet collection a single root element for the non-HTML representation | `src/main/java/org/springframework/samples/petclinic/vet/Vets.java` | — |
 | `VetRepository` | Spring Data repository for veterinarians; results are cached | `src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java` | REQ-VET-001 |
 | `VetController` | Serves the paged HTML vet list and a serialized vet collection from a second route | `src/main/java/org/springframework/samples/petclinic/vet/VetController.java` | REQ-VET-001 |
-| `CacheConfiguration` | Enables caching and declares the vet cache through the JCache API | `src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java` | REQ-VET-001 |
+| `CacheConfiguration` | Enables caching and declares the veterinarian cache through the JCache API | `src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java` | REQ-VET-001 |
 | `WebConfiguration` | Session-scoped locale resolution plus a request-parameter locale switch | `src/main/java/org/springframework/samples/petclinic/system/WebConfiguration.java` | REQ-LANG-001 |
 | `WelcomeController` | Serves the landing page | `src/main/java/org/springframework/samples/petclinic/system/WelcomeController.java` | REQ-SYS-001 |
 | `CrashController` | Deliberately throws on a fixed route to exercise the error page | `src/main/java/org/springframework/samples/petclinic/system/CrashController.java` | REQ-SYS-002 |
@@ -121,7 +121,7 @@ Open sessions are not held across view rendering (`spring.jpa.open-in-view` is d
 
 Minimize external dependencies. Every dependency is an attack surface and a maintenance burden.
 
-> **Provenance note.** The Approved Sources table records the dependency *sources the code currently draws on*. It is a description of the present state, not a policy a human has ratified. Confirming or narrowing it is one of the open questions.
+> **Provenance note.** The Approved Sources table records the dependency *sources the code currently draws on*. It is a description of the present state, not a policy a human has ratified. Confirming or narrowing it is the owner's.
 
 ### Approved Sources
 
@@ -129,9 +129,10 @@ Minimize external dependencies. Every dependency is an attack surface and a main
 |--------|----------|-----------|
 | Spring Boot managed starters | web MVC, Data JPA, Thymeleaf, validation, cache, actuator, devtools | Versions are resolved by the Spring Boot dependency-management plugin, so the set moves as one audited unit |
 | JDBC drivers for the three supported databases | H2, MySQL, PostgreSQL | Required to satisfy the multi-vendor persistence target; all runtime-scoped |
-| Jakarta EE API artifacts | cache API, XML binding API | Standard APIs the Spring stack programs against |
+| Standard API artifacts | JCache API, Jakarta XML binding API | Standard APIs the Spring stack programs against |
+| Cache provider | Caffeine | The JCache implementation behind the veterinarian cache; runtime-scoped, version managed by Spring Boot |
 | WebJars for front-end assets | Bootstrap, Font Awesome, the WebJars locator | Front-end assets are served from the JAR rather than a CDN; all runtime-scoped |
-| Build and quality plugins | Spring Boot, Spring dependency management, Spring Java Format, Checkstyle, NoHttp, GraalVM native build tools, CycloneDX | Build-time only; none reach the runtime classpath |
+| Build and quality plugins | Spring Boot, Spring dependency management, Spring Java Format, Checkstyle, NoHttp, GraalVM native build tools, CycloneDX, JaCoCo | Build-time only; none reach the runtime classpath |
 | Test-only libraries | Spring Boot test starters, Testcontainers, Spring Boot Docker Compose support | Test-scoped; excluded from the runtime SBOM |
 
 All artifacts resolve from Maven Central; no private or mirrored repository is configured.
@@ -143,9 +144,9 @@ Before adding a dependency, verify:
 1. **Necessity** — Can the standard library solve the problem?
 2. **Source** — Is it from a source listed under Approved Sources? If not, create an ADR.
 3. **Audit** — Review transitive dependencies. Flag unknown modules.
-4. **Verification** — Verify checksums and commit the lockfile.
+4. **Verification** — Pin the version. The Spring Boot BOM manages it, or the build file declares one exact version where the BOM manages none; never a range or a dynamic version.
 
-**Observed gap against step 4.** Neither build system pins a lockfile. Gradle resolves Spring Boot's managed versions at build time and no `gradle.lockfile` is committed; the Maven build likewise relies on managed versions. Version pinning therefore comes from the Spring Boot BOM, not from a verified lock. A CycloneDX SBOM is generated by the build with test configurations excluded.
+**Recorded gap against step 4.** The bar is a committed lockfile with verified checksums, and neither build has one. Gradle resolves Spring Boot's managed versions at build time and no `gradle.lockfile` is committed; the Maven build likewise relies on managed versions. Until a lock exists, step 4 holds a change to the exact pin it states. A CycloneDX SBOM is generated by the build with test configurations excluded.
 
 ### Prohibited
 
@@ -158,13 +159,13 @@ Before adding a dependency, verify:
 
 <!-- PROJECT: Describe this application's security profile: what it connects to, what it exposes, how it handles credentials, and how it runs (systemd, container, etc.). The security-reviewer reads this section before reviewing. -->
 
-> **Provenance: derived from code, unconfirmed.** This section describes the application's observed security posture. It records what is there. It does not assert that the posture is intended or acceptable — that judgment needs a human.
+> **Provenance: derived from code, partly confirmed.** This section describes the application's observed security posture. It records what is there. The demonstration framing (confirmed 2026-07-31) makes the posture the review baseline — [ADR: Demonstration Framing and the Security Baseline](adr/2026-11-30-demonstration-framing-and-security-baseline.md). No single observation is confirmed as intended.
 
 - **Inputs it processes:** HTTP form submissions and query parameters for owner, pet, and visit workflows. Path variables carrying owner and pet identifiers. A locale-selection request parameter. Environment variables supplying the datasource credentials under the MySQL and PostgreSQL profiles. SQL schema and seed scripts read from the classpath at startup.
-- **Outputs it produces:** server-rendered HTML pages via Thymeleaf; a serialized veterinarian collection on a second vet route; Spring Boot Actuator endpoints.
+- **Outputs it produces:** server-rendered HTML pages via Thymeleaf; a serialized veterinarian collection on a second veterinarian route; Spring Boot Actuator endpoints.
 - **External services it connects to:** exactly one relational database — embedded H2 by default, or MySQL or PostgreSQL when the matching profile is active. No outbound HTTP calls, no message broker, no third-party API.
-- **Credential handling:** database credentials are read from environment variables in the MySQL and PostgreSQL profile files. Each carries a **committed plaintext fallback default**, used whenever the variable is unset. The same credentials appear in plaintext in `docker-compose.yml`, which additionally starts MySQL with an empty root password and `MYSQL_ALLOW_EMPTY_PASSWORD` enabled. There is no secret store integration in the application itself; the Kubernetes manifest mounts a binding secret into the container.
-- **Runtime:** an executable Spring Boot JAR, or a container image built by the Spring Boot build plugin (no `Dockerfile` in the repository), or a GraalVM native image. The Kubernetes manifest runs a single replica behind a NodePort service with liveness and readiness probes on actuator health paths. Local development uses Docker Compose for the database.
+- **Credential handling:** database credentials are read from environment variables in the MySQL and PostgreSQL profile files. Each carries a **committed plaintext fallback default**, used whenever the variable is unset. The same credentials appear in plaintext in `docker-compose.yml`; the Kubernetes database manifest commits its own plaintext pair. The compose file additionally starts MySQL with an empty root password and `MYSQL_ALLOW_EMPTY_PASSWORD` enabled. There is no secret store integration in the application itself; the Kubernetes manifest mounts a binding secret into the container.
+- **Runtime:** an executable Spring Boot JAR, or a container image built by the Spring Boot build plugin (the repository holds no application `Dockerfile`), or a GraalVM native image. The Kubernetes manifest runs a single replica behind a NodePort service with liveness and readiness probes on actuator health paths. Local development uses Docker Compose for the database.
 
 **Two observations a reviewer must see first.** There is no authentication or authorization of any kind — a repository-wide search for security configuration, filter chains, method-level authorization, and CSRF settings returns nothing across `src`, `build.gradle`, and `pom.xml`. Every route, including every mutating POST, is reachable by any caller. Separately, `management.endpoints.web.exposure.include` is set to expose **all** actuator endpoints, with a source comment stating this is for development and testing only; no profile in the repository narrows it.
 
@@ -177,7 +178,7 @@ Before adding a dependency, verify:
 | Unauthenticated data modification | Any HTTP client POSTs to the owner, pet, or visit creation and edit routes | **None observed.** No authentication, authorization, or CSRF protection exists anywhere in the codebase |
 | Sensitive operational disclosure | All actuator endpoints are exposed over HTTP by configuration | **None observed** beyond the source comment restricting the setting to development and testing |
 | Mass assignment / identifier tampering via form binding | Attacker submits an `id` field alongside legitimate form fields | Every controller's data binder explicitly disallows `id` and nested `id` binding; owner edit additionally rejects a form/URL identifier mismatch |
-| SQL injection | User-supplied search text and identifiers reach the database | Data access is exclusively through Spring Data JPA derived queries and one parameterized JPQL query; no string-concatenated SQL exists in production code |
+| SQL injection | User-supplied search text and identifiers reach the database | Data access is exclusively through Spring Data JPA derived queries and one static JPQL query; no string-concatenated SQL exists in production code |
 | Cross-site scripting through rendered user data | Owner, pet, and visit fields are echoed into HTML pages | Thymeleaf escapes expression output by default; the application does not disable it |
 | Duplicate pet name for one owner under concurrent submission | Two simultaneous create requests for the same owner and pet name | A database uniqueness constraint on owner plus pet name in all three vendor schemas, so exactly one write wins on every vendor. A concurrency test asserts this. The controller's conversion of the violation into a field error is vendor-dependent and does not hold under MySQL — see [Known Defects](#known-defects). Integrity is enforced regardless; only the presentation of the refusal differs |
 | Credential exposure from committed defaults | The profile property files and `docker-compose.yml` carry plaintext database credentials, and the compose file permits an empty MySQL root password | **None observed.** The fallback values are committed and take effect whenever the environment variables are unset |
@@ -212,12 +213,10 @@ Behaviors confirmed 2026-07-31 as defects rather than intended demonstration pro
 
 Gaps found during the bootstrap survey that a human has not yet settled. None has an inferred rationale attached.
 
-1. **No modularity test.** `architecture-principles.md` requires module boundaries verified at test time. The package graph is acyclic today by fact, not by enforcement.
+1. **No modularity test.** `architecture-principles.md` § Module Boundaries binds the package boundaries, and no test enforces them: review applies the rule from imports. Whether to add the test is undecided.
 2. **No service layer.** Controllers depend on repositories directly, and business rules live in controllers and validators. This breaches the pattern catalog's *Web controller* row; whether the code or the pattern moves is undecided.
 3. **Constraint-name coupling.** Duplicate pet-name detection matches a constraint name inside an exception message, and the three vendor schemas express that constraint differently. The coupling is already broken under MySQL ([Known Defects](#known-defects)). Whether to repair it by naming the MySQL constraint, or to remove the coupling by detecting the violation without reference to a schema identifier, is undetermined — as is whether the H2-only default test suite should be able to catch a divergence of this kind.
-4. **Two parallel build systems.** Both Gradle and Maven configurations are committed and both run in CI. Which is authoritative is undetermined.
-5. **Vet cache invalidation.** The vet repository's read methods are cached with no eviction configured. The application has no write path for veterinarians, so the question is whether vet data is expected to change out of band.
-6. **No dependency lockfile.** Version pinning relies on the Spring Boot BOM. The dependency policy's own verification step calls for a committed lockfile.
+4. **Two parallel build systems.** Both Gradle and Maven configurations are committed and both run in CI. The quality gate and `AGENTS.md` run Gradle; which build is authoritative is undetermined.
+5. **Veterinarian cache invalidation.** The veterinarian repository's read methods are cached with no eviction configured. The application has no write path for veterinarians, so the question is whether veterinarian data is expected to change out of band.
+6. **No dependency lockfile.** Version pinning relies on the Spring Boot BOM. The dependency policy records the gap against its verification step; whether to commit a lock is undecided.
 7. **Visits are unrelated to veterinarians.** Nothing connects the two, which leaves the veterinarian directory a standalone page rather than part of the clinical workflow.
-
-**Settled since the survey.** Requirements now exist and the `Implements` column is wired. The mutable-entity conflict is covered by a scoped exception. The security posture is confirmed as a demonstration's, and `security-principles.md` § Realization is written against it. The domain vocabulary is written and confirmed.

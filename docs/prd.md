@@ -11,7 +11,7 @@
 
 ## Context
 
-The system keeps a veterinary clinic's records. It holds the people who bring animals in, the animals themselves, the appointments those animals attend, and the clinicians the clinic employs. Staff work with it through a browser. They look an owner up by name, then open that owner's record to see every pet and every past appointment. From there they add a pet or book the next visit. A separate page lists the clinic's veterinarians and the specialties they hold.
+The system keeps a veterinary clinic's records. It holds the owners who bring pets in, the pets themselves, the visits those pets make, and the veterinarians the clinic employs. Staff work with it through a browser. They look an owner up by name, then open that owner's record to see every pet and every past visit. From there they add a pet or book the next visit. A separate page lists the clinic's veterinarians and the specialties they hold.
 
 The domain vocabulary these requirements use — Owner, Pet, PetType, Visit, Veterinarian, Specialty — is defined in [`ubiquitous-language.md`](ubiquitous-language.md).
 
@@ -79,21 +79,21 @@ The clinic records each owner it deals with, holding the person's name, where th
 
 <a id="req-pet-001"></a><a id="req-pet-002"></a><a id="req-pet-003"></a><a id="req-pet-004"></a>
 
-Each pet is recorded against exactly one owner, with a name, a birth date, and a species chosen from a list the clinic maintains rather than typed in free-hand `[REQ-PET-001]`. Within one owner, no two pets may share a name, and letter case does not make two names different. The rule holds even when two people submit the same pet at the same moment `[REQ-PET-002]`. A pet cannot have been born in the future `[REQ-PET-003]`. A pet's details can be corrected later `[REQ-PET-004]`.
+Each pet is recorded against exactly one owner, with a name and a birth date. Its pet type is chosen from a list the clinic maintains rather than typed in free-hand `[REQ-PET-001]`. Within one owner, no two pets may share a name, and letter case does not make two names different. The rule holds even when two people submit the same pet at the same moment `[REQ-PET-002]`. A pet cannot have been born in the future `[REQ-PET-003]`. A pet's details can be corrected later `[REQ-PET-004]`.
 
 **Done when:**
-- `[REQ-PET-001]` given an existing owner, when a name, birth date, and species are supplied, then the pet is recorded against that owner.
-- `[REQ-PET-001]` given a missing name, birth date, or species, when the pet is submitted, then the entry is refused and the missing field is named.
+- `[REQ-PET-001]` given an existing owner, when a name, birth date, and pet type are supplied, then the pet is recorded against that owner.
+- `[REQ-PET-001]` given a missing name, birth date, or pet type, when the pet is submitted, then the entry is refused and the missing field is named.
 - `[REQ-PET-002]` given an owner who already has a pet named Leo, when a second pet named "leo" is added, then the entry is refused as a duplicate.
 - `[REQ-PET-002]` given two simultaneous attempts to add the same pet name to one owner, when both are submitted, then exactly one succeeds and the other is refused as a duplicate.
 - `[REQ-PET-003]` given a birth date later than today, when the pet is submitted, then the entry is refused and the birth date is named.
-- `[REQ-PET-004]` given an existing pet, when its name, birth date, or species is changed, then the record is updated.
+- `[REQ-PET-004]` given an existing pet, when its name, birth date, or pet type is changed, then the record is updated.
 - `[REQ-PET-004]` given an existing pet renamed to another of the same owner's pet names, when it is submitted, then the change is refused as a duplicate.
 - `[REQ-PET-004]` given an existing pet keeping its own name, when it is submitted, then the change is allowed.
 
 **Edge cases:**
 1. Two different owners may each have a pet with the same name.
-2. A species that is not on the clinic's list cannot be chosen.
+2. A pet type that is not on the clinic's list cannot be chosen.
 3. **Known defect.** Under PostgreSQL and H2 a duplicate is refused on the form, naming the pet name. Under MySQL the refusal reaches the reader as an error page instead. The duplicate is never stored on any database — only the way the refusal is presented differs. The requirement is the bar; see [system-design.md#known-defects](system-design.md#known-defects).
 
 **Design:** [system-design.md#persistence](system-design.md#persistence) · **ADR:** [ADR: Database-Enforced Pet Name Uniqueness Within an Owner](adr/2026-07-31-database-enforced-pet-name-uniqueness.md)
@@ -113,6 +113,8 @@ A visit is booked against a particular pet and carries the date it is for and a 
 **Edge cases:**
 1. Booking a visit for a pet that does not belong to the named owner is refused.
 2. The date offered by default is the earliest date that would be accepted.
+
+**Design:** [system-design.md#contracts](system-design.md#contracts)
 
 ### Veterinarian directory
 
@@ -145,6 +147,8 @@ The interface is presented in the reader's language, chosen from the set the cli
 **Edge cases:**
 1. A request for a language the clinic does not support falls back rather than failing.
 
+**Design:** [system-design.md#contracts](system-design.md#contracts)
+
 ### Entry point and failures
 
 <a id="req-sys-001"></a><a id="req-sys-002"></a>
@@ -159,6 +163,8 @@ The system opens on a landing page, and every page carries navigation to the own
 
 **Edge cases:**
 1. **Known defect.** The error page renders the underlying exception message to the reader today, under a source comment marking it "for developers". Confirmed 2026-07-31 as a defect, not an intended demonstration behavior. The second acceptance bullet is the bar.
+
+**Design:** [system-design.md#contracts](system-design.md#contracts) · [system-design.md#known-defects](system-design.md#known-defects)
 
 ## Superseded
 

@@ -26,8 +26,9 @@
   CONSUMERS
 
   - The product-requirements-expert resolves and writes PRD terms.
-  - The system-design-expert resolves design terms; it writes here only during the foundational triage path on adoption.
+  - The system-design-expert resolves design terms and writes the entry for a term its design introduces; it seeds the file only during the foundational triage path on adoption.
   - The doc-reviewer lints cross-document term consistency.
+  - The feature-implementer names new domain-facing code from the entries; the code-quality-reviewer checks those names against them.
 
   CADENCE
 
@@ -53,7 +54,7 @@
 
 ### Naming collisions recorded during the survey
 
-These are places where the codebase uses one word for two things, or two words for one thing. They are recorded so the vocabulary can settle them; none is resolved here.
+These are places where the codebase uses one word for two things, or two words for one thing. They are recorded so each reader meets the same term.
 
 - **Vets** names both the plural of Veterinarian and a distinct wrapper type used for serialization. Prose refers to the people as "veterinarians"; the wrapper is referred to only as a code symbol, in backticks, and never as a domain concept. Writing "the vets" and meaning the wrapper is the error to avoid.
 - **Type** appears as a form field, **PetType** as the concept, and **types** as the table. "PetType" is the term.
@@ -66,7 +67,7 @@ These are places where the codebase uses one word for two things, or two words f
 
 **Developer:** When someone rings up and says "I need to bring Leo in", what do I need before I can write anything down?
 
-**Domain expert:** You need the Owner first. Leo is a Pet, and every Pet hangs off exactly one Owner — we don't keep an animal that isn't attached to somebody. So you find the Owner by last name, open their record, and Leo is already there under them.
+**Domain expert:** You need the Owner first. Leo is a Pet, and every Pet hangs off exactly one Owner — we don't keep a Pet that isn't attached to somebody. So you find the Owner by last name, open their record, and Leo is already there under them.
 
 **Developer:** And if there are two Leos?
 

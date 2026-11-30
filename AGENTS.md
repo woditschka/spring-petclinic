@@ -1,4 +1,4 @@
-<!-- harness: 2026-11-26 -->
+<!-- harness: 2026-11-30 -->
 # AGENTS.md
 
 This file provides guidance to the agent tool working with code in this repository.
@@ -29,9 +29,9 @@ For the harness shape — the four nested loops, the slice definition, agent rol
 
 ### Pipeline Routing
 
-Mid-slice, run `python3 scripts/handoff.py route` after each dispatch returns and follow its decision. A dispatch returns when the agent's completion arrives, never when the tool call does: a background agent still running means the turn is not over. The JSON names the decision kind (`dispatch`, `blocked`, `escalate`), the next agent(s), the matched `rule`, and the context to relay; `blocked` always halts for a human. Dispatch the `pipeline-coordinator` only for `escalate` decisions and for classifying an untriaged fresh request — never for a transition `route` already decided. A pick the `next` skill already triaged — `route`'s `no-active-slice` escalate included — records its `intake-decision` and follows the `intake-ready` dispatch. A recovery dispatch assembles its prompt from the section the `handoff-routing` skill § Handoff Conditions maps to the decision's `rule`; a reviewer dispatch carries a paste-ready `prompt_note` — append it verbatim as the prompt's final sentence, composing no round context. A `process-findings` decision with `halt_after: true` halts after the dispatch returns (`handoff-routing` § Blocking). For direct invocation when the target agent is known, use the agent selection table in the `handoff-routing` skill.
+Mid-slice, run `python3 scripts/handoff.py route --record` after each dispatch returns and follow its decision. Dispatch exactly the agents it names: the flag records the decision, and an agent it does not name is refused at its first append. A dispatch returns when the agent's completion arrives, never when the tool call does: a background agent still running means the turn is not over. The JSON names the decision kind (`dispatch`, `blocked`, `escalate`), the next agent(s), the matched `rule`, and the context to relay; `blocked` always halts for a human. A halt stops dispatches, never the conversation: discuss it with the human for as long as wanted. The human's instruction at a halt is its answer. Append it verbatim as a `human-decision` record naming the `halt_line` the decision printed, with `outcome` `continue` or `stop`. Never compose that text, and never answer for the human. A dispatch the human or the coordinator orders off the table is recorded with `route-override` first, then dispatched; `route --record` runs again only after that agent returns. An override is refused while a halt has no answer. On `halt-answered`, record the dispatch the human ordered. When the answer named none, ask what should run next, once. Dispatch the `pipeline-coordinator` only for `escalate` decisions and for classifying an untriaged fresh request — never for a transition `route` already decided. A pick the `next` skill already triaged — `route`'s `no-active-slice` escalate included — records its `intake-decision` and follows the `intake-ready` dispatch. A recovery dispatch assembles its prompt from the section the `handoff-routing` skill § Handoff Conditions maps to the decision's `rule`; any decision may carry a paste-ready `prompt_note` — append it verbatim as the prompt's final sentence, composing no round context. A decision with `answer_line` relays the human's answer at that line verbatim (`handoff-routing` § Blocking). For direct invocation when the target agent is known, use the agent selection table in the `handoff-routing` skill.
 
-**Discussions run in root.** A feature or architecture discussion is a conversation, and subagents cannot converse — root conducts it per `agentic-harness.md` § Conversations Stay in Root (the `handoff-routing` skill). Slice intake runs under the `intake` skill and exits by recording an `intake-decision` — the owner's request and decisions, quoted verbatim. A design discussion loads `design-validation` directly. `route` then dispatches the product expert on the record, even when recorded non-goals make the outcome look foregone. Root relays and quotes; it never authors a product or design statement. A specialist can open one mid-dispatch: a `consultation-request` targeting `human` halts the pipeline (`human-consultation`) until root records the human's answer as the `consultation-response`. When the intake recorded the owner absent (`owner_present: false`), `route` resumes the requester on the recorded decisions instead (`owner-absent`), once; root relays the decisions and composes no answer. A scope question never ends the session in prose. When no reply can arrive — or when unsure — record and proceed: fresh intake seeds an `intake-decision` from the request as stated; a mid-slice question dispatches the owning expert with the question as stated. A conflict pauses as its recorded `consultation-request`, never an unrecorded refusal. The shortcut covers questions, never answers: root never authors a `consultation-response`, and `author: "human"` marks a human's actual words. Absent a reply, the recorded pause is the session's correct end. The seed license lapses while a `consultation-request` targeting `human` is pending: that pause resolves only through the human's reply, never through a re-seeded intake. An answer that only restates the request decides nothing — the request is never the override.
+**Discussions run in root.** A feature or architecture discussion is a conversation, and subagents cannot converse — root conducts it per `agentic-harness.md` § Conversations Stay in Root (the `handoff-routing` skill). Slice intake runs under the `intake` skill and exits by recording an `intake-decision` — the owner's request and decisions, quoted verbatim. A design discussion loads `design-validation` directly. `route` then dispatches the product expert on the record, even when recorded non-goals make the outcome look foregone. In the discussion root speaks as the owning expert and holds a position. It writes none of the outcome: the requirements and design documents are the dispatched specialist's to write, and in what root records and hands to a specialist it relays and quotes. A specialist can open one mid-dispatch: a `consultation-request` targeting `human` halts the pipeline (`human-consultation`) until root records the human's answer as the `consultation-response`. When the intake recorded the owner absent (`owner_present: false`), `route` resumes the requester on the recorded decisions instead (`owner-absent`), once; root relays the decisions and composes no answer. A scope question never ends the session in prose. When no reply can arrive — or when unsure — record and proceed: fresh intake seeds an `intake-decision` from the request as stated; a mid-slice question dispatches the owning expert with the question as stated. A conflict pauses as its recorded `consultation-request`, never an unrecorded refusal. The shortcut covers questions, never answers: root never authors a `consultation-response`, and `author: "human"` marks a human's actual words. Absent a reply, the recorded pause is the session's correct end. The seed license lapses while a `consultation-request` targeting `human` is pending: that pause resolves only through the human's reply, never through a re-seeded intake. An answer that only restates the request decides nothing — the request is never the override.
 
 **Skip agents for** work that leaves no pipeline artifact to audit: git operations, one-off commands, answering questions about the codebase. A scope decline is never artifact-less: the expert's `consultation-request` is the deliverable, so the conflict dispatches rather than ends the session. **Use review agents for** formal code reviews: "review changes" or "review code" triggers the review agents, never direct implementation.
 
@@ -47,7 +47,7 @@ Orchestrator prose is cache-written once, then cache-read on every later turn �
 - **One line per routine hop.** Name the dispatch and its reason, take it, report the result.
 - **Drop the filler.** Cut preambles ("Now let me…") and recaps of state already visible in the transcript.
 
-Trimming covers connective prose, never content a hop exists to deliver. The human-facing surface stays in full: every non-`approved` verdict with its findings, the verbatim change-grade relay, decision rationale, and `AskUserQuestion` gates.
+Trimming covers connective prose, never content a hop exists to deliver. The human-facing surface stays in full: a discussion with the human, every non-`approved` verdict with its findings, the verbatim change-grade relay, decision rationale, and questions put to the human.
 
 ### Confirmation Discipline
 
@@ -67,7 +67,7 @@ The pipeline-verdict and review-failure pauses wait for a present owner. When th
 **Do not pause for:**
 
 - The agent(s) named by a `route` `dispatch` decision — or a clean `pipeline-coordinator` recommendation — when the user has already authorized the slice.
-- Re-running `route` on a fresh handoff record, or dispatching `pipeline-coordinator` on its `escalate`.
+- Re-running `route --record` on a fresh handoff record, or dispatching `pipeline-coordinator` on its `escalate`.
 - File reads, greps, builds, the project's quality gate, and other reversible local operations.
 - The exact hop the user just authorized with a forward-motion verb.
 
@@ -92,11 +92,11 @@ Per-role budgets and the Scoping Pre-Check / Partial-Artifact Contract are owned
 
 ### Agent teams and the continue hook
 
-The project turns on Claude Code's experimental agent-teams capability (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.json`), so a truncated dispatch can resume in place with a bare `continue`. A `PreToolUse` hook (`sendmessage-continue-only.py`) allows only the literal `continue` and denies everything else, failing closed. On the copy and manifest channels it lives in `.claude/hooks/`, registered in the same settings file; on marketplace the plugin ships and registers it from its cache. The invariant: a resume may not carry new instructions — all new work is a fresh, schema-validated dispatch on `.scratch/handoff.jsonl`, so the resume channel can never bypass the auditable handoff log. Use `SendMessage` only for the bare-`continue` resume — never for peer-to-peer coordination (or the agent-teams `TeamCreate`/teammate model) that bypasses the log. With a committed runtime, commit the hook and `settings.json` together; a missing hook file fails the guard open. The flag is project-scoped (`.claude/settings.json` `env` block), not a user-level default.
+The project turns on Claude Code's experimental agent-teams capability (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.json`), so a truncated dispatch can resume in place with a bare `continue`. A `PreToolUse` hook (`sendmessage-continue-only.py`) allows only the literal `continue` and denies everything else, failing closed. On the copy and manifest channels it lives in `.claude/hooks/`, registered in the same settings file; on marketplace the plugin ships and registers it from its cache. The invariant: a resume may not carry new instructions — all new work is a fresh, schema-validated dispatch on `.scratch/handoff.jsonl`, so the resume channel can never bypass the auditable handoff log. Use `SendMessage` only for the bare-`continue` resume — never for peer-to-peer coordination (or the agent-teams `TeamCreate`/teammate model) that bypasses the log. With a committed runtime, commit the hook and `settings.json` together. A registered hook whose file is missing makes `python3` exit with status 2, which Claude Code reads as a block on that tool call. The flag is project-scoped (`.claude/settings.json` `env` block), not a user-level default.
 
 ### Skills (Portable Workflow Knowledge)
 
-Pipeline logic lives in skills, not in agent definitions. All three tools read them from `.claude/skills/` in the project; Claude Code and Copilot CLI also read them from the plugin cache on the marketplace channel.
+Pipeline logic lives in skills, not in agent definitions. All four tools read them from `.claude/skills/` in the project, Mistral Vibe through the `skill_paths` entry of `.vibe/config.toml`. Claude Code and Copilot CLI also read them from the plugin cache on the marketplace channel.
 
 | Skill | Purpose |
 |-------|---------|
@@ -172,7 +172,7 @@ All documentation, comments, and PRDs must follow the writing standards of the `
 
 - **TDD**: Write failing tests before production code. Bug fixes start with a reproducing test.
 - **Minimal mocking**: Tests prefer real value objects and real I/O. Mockito appears throughout the existing suite and is tolerated, not encouraged — new tests reach for real implementations or hand-written doubles first. The one sanctioned mock is Spring's `MockMvc`: it stands in for the HTTP transport while driving the real MVC dispatch, binding, and validation machinery — use it for controller tests.
-- **Testing principles**: See [`docs/testing-principles.md`](docs/testing-principles.md) for the test pyramid, coverage target, BDD naming conventions, mocking policy, assertion patterns, data naming, and the agent decision checklist.
+- **Testing principles**: See [`docs/testing-principles.md`](docs/testing-principles.md) for the test pyramid, coverage tripwire, BDD naming conventions, mocking policy, assertion patterns, data naming, and the agent decision checklist.
 
 ## Scratch Directory
 
@@ -182,7 +182,7 @@ See the `handoff-append` skill's `scratch-contract.md` for structure, file lifec
 
 ## Quality Gate
 
-Before code review, run `./gradlew build && ./gradlew test && ./gradlew check`. All checks wired into `check` must pass: build, test, format (`checkFormat`), and checkstyle. The autofix audit (`python3 scripts/handoff.py audit-autofix`) and the handoff-log validation (`python3 scripts/handoff.py validate`) must also pass before invoking reviewers — the `code-quality-gate` skill owns the procedure.
+Before code review, run `./gradlew build && ./gradlew test && ./gradlew check`. All checks wired into `check` must pass: build, test, format (`checkFormat`), and checkstyle. The design-doc sync (`python3 scripts/grading.py contracts-sync --feature <req_id>`), the conventions map (`python3 scripts/grading.py conventions-map`), the autofix audit (`python3 scripts/handoff.py audit-autofix`) and the handoff-log validation (`python3 scripts/handoff.py validate`) must also pass before invoking reviewers — the `code-quality-gate` skill owns the procedure.
 
 ## Documentation Updates
 
@@ -218,6 +218,7 @@ Use the package or component name. Omit scope for cross-cutting changes.
 - No period at end
 - Maximum 50 characters
 - Complete the sentence: "This commit will ___"
+- Name the capability or outcome a reader would search the log for, never the mechanism: `feat: add product workspaces`, not `feat: fan the change set out over members`
 
 ### Examples
 

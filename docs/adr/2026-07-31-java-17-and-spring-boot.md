@@ -20,6 +20,8 @@ The application is written in Java and built against a Java 17 toolchain, pinned
 
 The build additionally configures GraalVM native-image compilation, and a `RuntimeHintsRegistrar` (`PetClinicRuntimeHints`) registers the reflection and resource hints that native compilation requires.
 
+> **Correction of a stated fact, 2026-11-30.** The decision text above is unchanged. The build files pin different Java versions today. `build.gradle` pins a Java 25 toolchain. `pom.xml` sets `java.version` to 17, which its enforcer rule reads as the minimum JDK. The quality gate and `AGENTS.md` run Gradle; which build is authoritative is undetermined ([system-design.md](../system-design.md#open-questions-from-the-survey)).
+
 ## Consequences
 
 Observable from the code:

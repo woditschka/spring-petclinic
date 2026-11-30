@@ -7,17 +7,17 @@ This document carries the tactical pattern catalog this project builds with. It 
 
 ## Design Principles
 
-The high-level laws designs are evaluated against. The `design-validation` skill enforces them at triage. Each entry states the principle, why it holds, and how a reviewer applies it — the application clause is the part that decides pass or fail.
+The high-level laws designs are evaluated against. The `design-validation` skill enforces them at triage. Each entry states the principle, why it holds, and how a reviewer applies it — the application clause is the part that decides pass or fail. A *Recorded gap* names existing code that breaks an entry: accepted debt, left where it stands, never copied, and no finding outside the change set.
 
 1. **Security and reliability are designed in, not retrofitted.** A control added after the fact covers only the paths its author remembered; one designed into a boundary covers every path through it. *Apply:* a change that introduces or crosses a trust boundary names the boundary and its control in the design before code is written. A new boundary with no named control fails.
 
-2. **Consistency over novelty.** A second way of doing the same thing doubles what a reader must hold in mind and halves how often each way is exercised. *Apply:* when a pattern in the Pattern Catalog covers the case, use it. Departing requires an ADR that names the pattern departed from. "It reads better" is not a departure reason.
+2. **Consistency over novelty.** A second way of doing the same thing doubles what a reader must hold in mind and halves how often each way is exercised. *Apply:* when a pattern in the Pattern Catalog covers the case, use it. Departing requires an ADR that names the pattern departed from. "It reads better" is not a departure reason. A security law always is: a neighbor's weakness is never a pattern to match.
 
-3. **Explicit dependencies.** A collaborator reached implicitly cannot be substituted in a test or audited at a boundary. *Apply:* a type receives its collaborators as constructor arguments. A type that constructs its own collaborator, or reaches global or ambient state, fails.
+3. **Explicit dependencies.** A collaborator reached implicitly cannot be substituted in a test or audited at a boundary. *Apply:* a type receives its collaborators as constructor arguments. A type that constructs its own collaborator, or reaches global or ambient state, fails. *Recorded gap:* `PetController` constructs its `PetValidator` in a binder method.
 
-4. **Layer respect.** Layers exist so a change lands in one place; logic that drifts upward stops being reachable without the layer above it. *Apply:* three checks, each readable from imports and method bodies. The domain core imports no infrastructure type. An application service branches on no domain state. An entry point contains no business rule.
+4. **Layer respect.** Layers exist so a change lands in one place; logic that drifts upward stops being reachable without the layer above it. *Apply:* three checks, each readable from imports and method bodies. The domain core imports no infrastructure type. An application service branches on no domain state. An entry point contains no business rule. *Recorded gap:* the persisted types import Spring utility and formatting types, which the scoped exception does not cover.
 
-5. **Minimal surface.** Every exported name is a promise to every future caller, and a promise is cheaper to make than to withdraw. *Apply:* a type or member is module-internal unless another module uses it today. Widening visibility requires naming the caller that needs it.
+5. **Minimal surface.** Every exported name is a promise to every future caller, and a promise is cheaper to make than to withdraw. *Apply:* a type or member is module-internal unless another module uses it today. Widening visibility requires naming the caller that needs it. *Recorded gap:* `PetValidator`, `PetTypeFormatter`, `WebConfiguration`, and `PetClinicRuntimeHints` are public with no caller outside their package.
 
 6. **Understandable systems.** What cannot be reasoned about cannot be secured, reviewed, or changed safely. *Apply:* a reviewer states what a unit does from its name and signature alone. If the body is required to answer that, the name is wrong.
 
@@ -36,9 +36,9 @@ The unit of architecture is the module: a bounded context with a public API and 
 
 **Default shape: modulith.** A single deployable unit with enforced internal module boundaries. It provides the separation of microservices without network boundaries, deployment pipelines, or distributed consistency problems — costs that outweigh the benefits at single-team scale.
 
-**Enforcement.** Module boundaries are verified at test time: a modularity test fails the build when a module reaches into another's internals or a dependency cycle appears. Boundaries are not advisory.
+**Enforcement.** Module boundaries are verified at test time: a modularity test fails the build when a module reaches into another's internals or a dependency cycle appears. *Recorded gap:* no modularity test exists ([system-design.md](system-design.md#open-questions-from-the-survey)); until one does, a reviewer reads the boundary from imports and a breach fails review.
 
-**Module = bounded context.** Each module typically maps to one bounded context. If two modules share domain types, decide explicitly: they are one context, or they are two contexts needing a translation layer between them.
+**Module = bounded context.** Each module maps to one bounded context. If two modules share domain types, decide explicitly: they are one context, or they are two contexts needing a translation layer between them.
 
 ## Domain Core
 
@@ -58,7 +58,7 @@ These properties are **closed**: adapt the *how* in the Pattern Catalog, not the
 
 ### Scoped exception: framework-mapped persistence entities
 
-**Granted 2026-07-31 by human decision, recorded in the handoff log.** This project's persisted types are framework-mapped entities. The mapping lives on the type, and the store assigns identity on insert. Rebuilding an instance requires a no-argument constructor and field mutability. Those requirements are incompatible with the first three closed properties in the Domain Core table.
+**Scoped exception** (confirmed 2026-07-31) — [ADR: Scoped Exception for Framework-Mapped Persistence Entities](adr/2026-11-30-scoped-exception-for-persistence-entities.md). This project's persisted types are framework-mapped entities. The mapping lives on the type, and the store assigns identity on insert. Rebuilding an instance requires a no-argument constructor and field mutability. Those requirements are incompatible with the first three closed properties in the Domain Core table.
 
 The exception is narrow, and the boundary is what makes it safe to grant:
 
@@ -69,17 +69,18 @@ The exception is narrow, and the boundary is what makes it safe to grant:
 | **Does not cover** | The remaining closed properties, which bind persistence entities too: no I/O, queries, transactions, or DI wiring on the type; aggregates entered only through the root and referencing each other by identity; anti-corruption at every boundary the project does not control; errors flowing outward |
 | **Reviewer applies** | An entity outside the covered set, or a covered entity that violates an uncovered property, fails. A new mutable type that the framework does not instantiate is not covered and fails |
 
+*Recorded gap:* `Pet` holds its `PetType` as an object reference, though `PetType` has its own repository.
+
 The exception records where this codebase stands; it does not endorse spreading the style. A design that could satisfy the closed properties and chooses not to still fails — the exception is a boundary, not a default.
 
 ## Pattern Catalog
 
-This section is **open**: it ships a harness default that the project adapts to its own style. Replace or add a pattern only with one that still realizes the Domain Core properties. The catalog is split by whether a pattern is actually used here. A catalog listing patterns the codebase does not contain gives a reviewer nothing to match a change against.
+This section is **open**: it ships a harness default that the project adapts to its own style. Replace or add a pattern only with one that still realizes the Domain Core properties. The catalog is split by whether a pattern is used here. A catalog listing patterns the codebase does not contain gives a reviewer nothing to match a change against.
 
 ### In force
 
 | Pattern | Rule | Realizes |
 |---------|------|----------|
-| **Value object** | Immutable data defined by its attributes; equality by value; no identity | Cheap real objects for tests; no shared mutable state |
 | **Aggregate** | Root owns the consistency boundary for its children; outside code enters only through the root | Invariants enforced in one place |
 | **Repository** | Persistence gateway, one per aggregate root; the default persistence boundary | The core never touches I/O directly |
 | **Web controller** | Adapts one HTTP surface to the domain: binds the request, delegates, selects the response. Holds no business rule. Normalizing a request parameter to its permitted range or shape is binding, not a business rule | The domain stays reachable without the web layer |
@@ -96,9 +97,13 @@ These remain sanctioned. A change that needs one adopts it without an ADR; a cha
 
 | Pattern | Rule | Realizes |
 |---------|------|----------|
+| **Value object** | Immutable data defined by its attributes; equality by value; no identity | Cheap real objects for tests; no shared mutable state |
+| **Construction and update** | One entry point per type, taking every mandatory parameter; `with` copies for the attributes that vary, routed through it; rule-governed changes as named operations; no builder | Invariants at construction with one validation home; one API shared by production, mapping, and tests |
 | **Application service** | Thin; sequences the use case and owns the transaction boundary; no business logic | Orchestration never absorbs the core; one place opens and closes the transaction |
 | **Domain service** | Stateless; business logic that belongs to no single entity | Logic stays in the testable core |
 | **Anti-corruption mapper** | A single pure function taking the source values as arguments and returning the mapped object, or an error / fallback; imports no foreign type | A foreign-format change touches one mapper, never the domain |
+
+*Construction and update* binds every new type outside the scoped exception in § Domain Core. The framework builds an entity under the exception: a no-argument constructor, then setters. `testing-principles.md` § One Construction API holds tests to the same split.
 
 ### Persistence and boundary mapping
 
@@ -127,7 +132,7 @@ How this project implements the catalog in Java and Spring Boot. The persistence
 | Anti-corruption mapper | Static pure method, `from{Source}()` / `to{Target}()`; a complex mapping delegates to a plain stateless class; no instance state, no injected dependency, no stereotype annotation |
 | Configuration | `@ConfigurationProperties` record, validated at startup, in the owning package |
 
-A Spring stereotype annotation is the one marker of a bean: `@Repository`, `@Service`, `@Component`, or `@Configuration`. Neither state nor injected dependencies decide bean-ness. The stereotype names the bean's role, so a use case that drifted into an adapter is visible at its declaration. A `@ConfigurationProperties` record binds settings and sits outside this mapping. A stateless helper over a type the project does not own may be a static utility instead of a bean (§ Naming).
+A Spring stereotype annotation is the one marker of a bean: `@Controller`, `@Repository`, `@Service`, `@Component`, or `@Configuration`. A Spring Data repository interface needs none. Neither state nor injected dependencies decide bean-ness. The stereotype names the bean's role, so a use case that drifted into an adapter is visible at its declaration. A `@ConfigurationProperties` record binds settings and sits outside this mapping. A stateless helper over a type the project does not own may be a static utility instead of a bean (§ Naming).
 
 ### Logic Placement
 
@@ -143,7 +148,13 @@ This project's controllers hold rules today, the deviation the *Web controller* 
 
 ### Module Layout
 
-The module is the feature package (`owner`, `vet`), as the feature-package ADR records. A feature package holds its entities, repository interfaces, controllers, validators, and formatters together; its controllers are package-private, and its entities and repository interfaces are the API another package may use. The `model` package is the recorded home of the shared mapped superclasses and takes no feature type; the `system` package holds cross-cutting framework configuration. A feature package that grows gets role-named sub-packages (`domain/`, `mapper/`, `repository/`, `config/`), never a second top-level package for the same concern. New technical-layer packages at application level (`service/`, `controller/`, `dto/`) are forbidden.
+The module is the feature package (`owner`, `vet`), as the [feature-package ADR](adr/2026-07-31-feature-package-organization.md) records.
+
+1. A feature package holds its entities, repository interfaces, controllers, validators, and formatters together.
+2. Its controllers are package-private; its entities and repository interfaces are the API another package may use.
+3. The `model` package is the recorded home of the shared mapped superclasses and takes no feature type; the `system` package holds cross-cutting framework configuration.
+4. A feature package that grows gets role-named sub-packages (`domain/`, `mapper/`, `repository/`, `config/`), never a second top-level package for the same concern.
+5. New technical-layer packages at application level (`service/`, `controller/`, `dto/`) are forbidden.
 
 ### Java Idioms
 
@@ -172,23 +183,27 @@ Names come from the project's canonical vocabulary (`ubiquitous-language.md`): i
 | Configuration values | Suffix `Properties`, immutable after construction |
 | Domain services | Verb or action name, stateless |
 | Anti-corruption mappers | `from{Source}()` / `to{Target}()`, static, pure; source values in, mapped object or fallback out |
+| Optional attributes, named creators | `with{Attribute}(...)` returning a copy; `of(...)` or a domain verb (`place`, `reconstitute`) for a named creator |
 
-The last two rows name concepts this codebase does not yet contain; they bind the first change that introduces one.
+*Recorded gap:* the mapped superclass `Person` is a bare domain noun. The rows from *Configuration values* down name concepts this codebase does not yet contain; each binds the first change that introduces one.
 
-**Configuration is two concepts, and they take different suffixes.** A *framework configuration* declares beans and wiring — `CacheConfiguration`, `WebConfiguration`. A *configuration value* holds typed settings validated at startup. The harness default collapsed both into `Properties`/`Config`, which named neither of the classes this project has.
+**Configuration is two concepts, and they take different suffixes.** A *framework configuration* declares beans and wiring — `CacheConfiguration`, `WebConfiguration`. A *configuration value* holds typed settings validated at startup.
 
-**Prohibited suffixes:** `Manager`, `Helper`, `Utility`, `Handler`, `Processor`, `Base`, `Info`, `Data` (as a type suffix). These names are vague, attract unrelated responsibilities, and grow into god objects. Use specific domain nouns and verbs instead. `Base` is banned as a *suffix* only: `BaseEntity` is a sanctioned mapped superclass, while `EntityBase` would not be.
+**Prohibited suffixes:** `Manager`, `Utility`, `Handler`, `Processor`, `Base`, `Info`, `Data` (as a type suffix). These names are vague, attract unrelated responsibilities, and grow into god objects. Use specific domain nouns and verbs instead. `Base` is banned as a *suffix* only: `BaseEntity` is a sanctioned mapped superclass, while `EntityBase` would not be.
+
+**`Helper` is allowed for one shape only:** Bloch's utility class from Effective Java, a non-instantiable class of pure static functions, narrowed here to one type the project does not own. Bloch names the class with the plural noun of its subject (`Strings`); `StringHelper` is the accepted alternative. `Helper` is the one suffix that marks the shape, so `Utility` and `Util` stay prohibited. The class is statically imported so the call reads as a verb. Behavior over a type the project owns lives on that type. A name that carries no subject (`Common`, `Misc`) is prohibited because it attracts everything.
 
 ## Design Validation Checklist
 
 Before approving a design, verify:
 
 - [ ] Placement follows the module structure; no reach into another module's internals
-- [ ] No circular dependencies introduced; the modularity test passes
+- [ ] No circular dependencies introduced; the modularity test passes (recorded gap: none exists, read imports — § Module Boundaries)
 - [ ] Each new type matches a pattern in the catalog's *In force* or *Available* list; a type matching none needs an ADR
 - [ ] New types follow the naming rules; no prohibited suffixes
 - [ ] No business rule added to a web controller — the *Web controller* row is the bar, and the existing deviation does not extend to new rules
-- [ ] Value objects immutable and equal by value; aggregates entered only through the root, referenced by identity. Invariants enforced at construction unless the type falls under the persistence-entity exception — in which case confirm the type is genuinely framework-instantiated and still meets every uncovered property
+- [ ] Value objects immutable and equal by value; aggregates entered only through the root, referenced by identity. Invariants enforced at construction unless the type falls under the persistence-entity exception — in which case confirm the type is framework-instantiated and still meets every uncovered property
+- [ ] One construction entry point per type taking every mandatory parameter; optional attributes as `with` copies routed through it; rule-governed changes as named operations; no builder and no test-only construction path. A persistence entity under the exception is built by the framework's sequence instead
 - [ ] Anti-corruption guards every boundary the project does not control; an owned, closely-tracked model may be mapped directly
 - [ ] Persistence/serialization choices follow this brief's catalog; the domain core holds no infrastructure logic
 - [ ] Domain logic testable without framework context; real objects usable in tests

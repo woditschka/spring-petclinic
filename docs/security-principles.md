@@ -1,7 +1,7 @@
 <!-- harness: 2026-10-30 -->
 # Security Principles
 
-This brief specializes the harness's non-negotiable security laws for this project. The four laws — security as an emergent property, defense in depth, least privilege, fail secure — are harness-owned: a project decides *how* it meets them, never *whether*. This document carries that "how": the project's trust-boundary map and the stack's state-of-the-art security defaults. The feature-implementer designs against it; the security-reviewer enforces it; the exhaustive item-by-item checklist lives in the `security-review` skill.
+This brief specializes the harness's non-negotiable security laws for this project. The four laws — security as an emergent property, defense in depth, least privilege, fail secure — are harness-owned: a project decides *how* it meets them, never *whether*. This document carries that "how": the project's trust-boundary map and the stack's state-of-the-art security defaults. The feature-implementer designs against it; the security-reviewer enforces it; the exhaustive item-by-item checklist lives in the `security-checks` skill.
 
 ## Trust Boundaries
 
@@ -19,11 +19,11 @@ Internal code, past the boundary, trusts its contracts — defensive checks belo
 
 ## Language Realization
 
-The vulnerability classes that matter in this Java/Spring Boot web application, each with the principle it puts at risk and the control that prevents it. Derived from the dependency policy and threat model in [`system-design.md`](system-design.md#threat-model). These are the bar a change starts from, not a floor to argue down. The `security-review` skill holds the exhaustive checklist.
+The vulnerability classes that matter in this Java/Spring Boot web application, each with the principle it puts at risk and the control that prevents it. Derived from the dependency policy and threat model in [`system-design.md`](system-design.md#threat-model). These are the bar a change starts from, not a floor to argue down. The `security-checks` skill holds the exhaustive checklist.
 
 ### What this application is, and what that does not excuse
 
-**This is a demonstration application** (confirmed 2026-07-31; recorded in the handoff log). It has no authentication, no authorization, and no CSRF protection; every route including every mutating one is open, all management endpoints are exposed, and database credentials carry committed plaintext fallbacks. A reviewer does **not** raise these as defects — they are the demonstration's shape, recorded in `system-design.md` § Security Context.
+**This is a demonstration application** (confirmed 2026-07-31) — [ADR: Demonstration Framing and the Security Baseline](adr/2026-11-30-demonstration-framing-and-security-baseline.md). It has no authentication, no authorization, and no CSRF protection; every route including every mutating one is open, all management endpoints are exposed, and database credentials carry committed plaintext fallbacks. A reviewer does **not** raise these as defects — they are the demonstration's shape, recorded in `system-design.md` § Security Context.
 
 What the framing does not excuse is a change that makes things worse than that baseline, or that teaches a reader something false. A demonstration is read and copied; a vulnerable pattern in it propagates further than the same pattern in a private product. Every control in this section applies in full.
 
@@ -46,7 +46,8 @@ A reviewer decides pass or fail per row, against the change only, by asking two 
 
 ## Standing Gaps
 
-Checks the project does not run, and why. A reviewer states a listed gap in one clause and raises nothing for it. A gap not listed here is raised once, as a `clarify` finding to the owner, and then listed.
+Checks the project does not run, and why. A reviewer states a listed gap in one clause and raises nothing for it. A gap not listed here is a finding; the `security-checks` skill says how it is raised and how it reaches this list.
 
-- **No dependency vulnerability scan runs in the build.** The build emits a CycloneDX SBOM and nothing consumes it. Dependency risk is reviewed per change through the four checks in [system-design.md § Adding a New Dependency](system-design.md#adding-a-new-dependency).
+- **No dependency vulnerability scan runs in the build.** The build emits a CycloneDX SBOM and no scan reads it. Dependency risk is reviewed per change through the four checks in [system-design.md § Adding a New Dependency](system-design.md#adding-a-new-dependency).
+- **No dependency lockfile and no checksum verification.** Versions are pinned by the Spring Boot BOM or declared exactly; [system-design.md § Adding a New Dependency](system-design.md#adding-a-new-dependency) records the gap against its step 4.
 - **No authentication, authorization, or CSRF protection**, by the demonstration framing recorded under § Language Realization. Their absence is the baseline, never a finding; a change that widens the exposed surface is.

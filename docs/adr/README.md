@@ -5,7 +5,7 @@ This directory is the project's decision log. ADRs document the path to each dec
 
 ## Format
 
-Each ADR is a markdown file named `YYYY-MM-DD-title-in-kebab-case.md`.
+Each ADR is a markdown file named `YYYY-MM-DD-title-in-kebab-case.md`. A published ADR, one on the remote's default branch, is superseded or amended when its decision changes, never deleted. An ADR not yet there is a draft and is edited in place; the `prepare-ship` skill folds a feature's drafts at feature close.
 
 ### Template
 
@@ -47,7 +47,7 @@ Each ADR is a markdown file named `YYYY-MM-DD-title-in-kebab-case.md`.
 - Keep it concise: aim for under 60 lines
 - Write in present tense ("We use X" not "We will use X")
 - Link related ADRs when decisions interact
-- Update status when decisions change; supersede, don't delete
+- Update a published ADR's status when its decision changes; supersede, never delete. A draft, one not yet on the default branch, is edited in place
 
 ### Non-Goal ADRs
 
@@ -58,7 +58,7 @@ A non-goal ADR records a *product* decision not to build something — distinct 
 
 ## Index
 
-> **Provenance of the 2026-07-31 entries: derived from code, unconfirmed.** These were reconstructed from the working tree during the bootstrap survey, before any requirements existed. Each records only the *decision* the code proves; its Context and Options Considered are deliberately empty and marked for human interview. The date is when the ADR was recorded, not when the decision was made.
+> **Provenance of the 2026-07-31 entries: derived from code, unconfirmed.** These were reconstructed from the working tree during the bootstrap survey, before any requirements existed. Each records only the *decision* the code proves; its Context and Options Considered are deliberately empty and marked not recoverable. The date is when the ADR was recorded, not when the decision was made.
 
 | Date | Decision | Status |
 |------|----------|--------|
@@ -70,3 +70,5 @@ A non-goal ADR records a *product* decision not to build something — distinct 
 | 2026-07-31 | [Database-Enforced Pet Name Uniqueness Within an Owner](2026-07-31-database-enforced-pet-name-uniqueness.md) | Accepted |
 | 2026-07-31 | [Dual Gradle and Maven Build Definitions](2026-07-31-dual-gradle-and-maven-builds.md) | Accepted |
 | 2026-08-08 | [Deleting Records and Amending Booked Visits Are Deliberately Out of Scope](2026-08-08-non-goal-deletion-and-visit-amendment.md) | Accepted |
+| 2026-11-30 | [Scoped Exception for Framework-Mapped Persistence Entities](2026-11-30-scoped-exception-for-persistence-entities.md) | Accepted |
+| 2026-11-30 | [Demonstration Framing and the Security Baseline](2026-11-30-demonstration-framing-and-security-baseline.md) | Accepted |
