@@ -73,7 +73,7 @@ sensitive = [
 
 # Paths to drop from the change set under review, on top of .gitignore. The
 # reviewer roster and the change-grader both read the change set through
-# python3 scripts/changeset.py, which excludes these globs — use it for tracked-but-
+# python3 scripts/agent-team/changeset.py, which excludes these globs — use it for tracked-but-
 # irrelevant trees (vendored code, generated-yet-committed files) that would
 # otherwise add review noise. Excluding source hides it from review, so keep
 # this list narrow. Default empty: the change set is the whole diff.
@@ -90,7 +90,7 @@ exclude_globs = []
 # respects whatever is declared here and never flips it.
 channel = "marketplace"
 spec_version = "0.2.0"
-# Tool surfaces installed (claude is always on; copilot, opencode, vibe optional).
+# Tool surfaces installed: any of claude, copilot, opencode, vibe, codex.
 # materialize installs only these and never adds one on upgrade. Re-run /materialize
 # after editing.
 tools = ["claude"]
@@ -98,6 +98,10 @@ tools = ["claude"]
 # them and the doctor excludes them from the untracked-runtime check. /materialize
 # adds an entry when it finds a skill the harness does not own.
 extensions = []
+# The harness test suites every /materialize lays down and runs. "ignored"
+# keeps them out of git. "committed" tracks them: the choice of a project
+# that changes the engines and keeps them as its own.
+suites = "ignored"
 # Extra reviewers (additive). The four-reviewer floor — code-quality, test,
 # security, doc — always gates and cannot be dropped. Names here ADD to that
 # floor: each must have an agent body in every tool surface above and be listed
@@ -115,13 +119,26 @@ extra_reviewers = []
 # reads as true, so an upgrade keeps grading on unless the project opts out.
 auto_grade = true
 
+# [checks]
+# Limits for the checks build-tool.sh runs, in seconds; 0 means no limit. The values
+# shown are the defaults.
+# max_wait_for_other_check_seconds = 60
+# max_shutdown_seconds = 10
+# Every check waits for the one another agent runs. Name here the verbs that
+# share no file with another check.
+# can_run_beside_others = []
+#
+# [checks.max_duration_seconds]
+# One line per verb that needs a limit of its own, such as test = 1800.
+# default = 900
+
 [gate]
 # The quality gate's command and verb vocabulary — the single declared home
 # for the gate facts. The build-pass/build-failure schemas read `verbs`
 # (enumFrom "gate.verbs"): a recorded gate verb outside this list fails
 # record validation. Extending the gate means extending this list.
-command = "./gradlew build && ./gradlew test && ./gradlew check"
-verbs = ["handoff-log", "build", "test", "format", "check", "autofix-audit", "contracts-sync", "conventions-map"]
+command = "scripts/agent-team/build-tool.sh verify"
+verbs = ["handoff-log", "check-dependencies", "check-format", "lint", "test", "build", "autofix-audit", "contracts-sync", "conventions-map"]
 
 # Risk-proportional review.
 # Optional: an absent [review] table uses the engine defaults below, so the
@@ -140,7 +157,7 @@ mode = "risk"
 # changes are routinely larger; keep it well below a slice's typical size.
 size_threshold = 80
 # Security-surface probe: regexes matched against the added and removed
-# production lines of a change. The stack's probe ships in scripts/layout-defaults.toml
+# production lines of a change. The stack's probe ships in scripts/agent-team/layout-defaults.toml
 # (harness-owned, replaced on every upgrade) and applies unless this file
 # declares `security_surface`. Declare it here only to override the stack's
 # list; an empty list keeps the security reviewer on every high and gray plan
@@ -196,6 +213,6 @@ from = "gradle"
 # Syntax the conventions map (grading.py conventions-map) reads: comment
 # openers, the raw-construction shape in a test, framework types the map
 # skips, and the shape of a named-value declaration. The stack's syntax ships
-# in scripts/layout-defaults.toml (harness-owned) and applies key by key;
+# in scripts/agent-team/layout-defaults.toml (harness-owned) and applies key by key;
 # declare a [conventions] table here only to override a key. A walk aid,
 # never a gate.
