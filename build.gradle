@@ -2,10 +2,10 @@ plugins {
   id 'java'
   id 'checkstyle'
   id 'jacoco'
-  id 'org.springframework.boot' version '4.1.2'
+  id 'org.springframework.boot' version '4.2.1'
   id 'io.spring.dependency-management' version '1.1.7'
-  id 'org.graalvm.buildtools.native' version '1.1.2'
-  id 'org.cyclonedx.bom' version '3.4.1'
+  id 'org.graalvm.buildtools.native' version '1.1.21'
+  id 'org.cyclonedx.bom' version '3.6.1'
   id 'io.spring.javaformat' version '0.0.48'
   id "io.spring.nohttp" version "0.0.11"
 }
@@ -27,9 +27,9 @@ repositories {
 
 ext.checkstyleVersion = "12.3.1"
 ext.springJavaformatCheckstyleVersion = "0.0.48"
-ext.webjarsLocatorLiteVersion = "1.1.4"
+ext.webjarsLocatorLiteVersion = "1.1.5"
 ext.webjarsFontawesomeVersion = "4.7.0"
-ext.webjarsBootstrapVersion = "5.3.8"
+ext.webjarsBootstrapVersion = "5.3.9"
 
 dependencies {
   implementation 'org.springframework.boot:spring-boot-starter-cache'
@@ -68,7 +68,7 @@ tasks.named('test') {
 // checkable through the same quality gate a reviewer already runs. The Maven
 // build carries its own jacoco configuration; keep the two in step.
 jacoco {
-  toolVersion = '0.8.15'
+  toolVersion = '0.8.16'
 }
 
 tasks.named('jacocoTestReport') {
