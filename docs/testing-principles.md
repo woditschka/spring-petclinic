@@ -43,7 +43,7 @@ A rule reaches the unit layer when its code touches no database, file, network o
 
 ## Coverage
 
-Every decision path and every equivalence class of a unit's inputs appears once, in the unit's own suite, with limit values tested where the code compares. A limit value counts as a class of its own. A one-line predicate earns one data-driven test: a row per class, with the expected answer as a column. Its name is true of every row, as in "a loan is late only after its due date". A data-driven test makes one assertion over its table. A decision table earns one when every row yields the same kind of outcome (a value, a refusal, a side effect). Rows that differ in outcome kind, in setup, or by a branch in the body are separate tests.
+Every decision path and every equivalence class of a unit's inputs appears once, in the unit's own suite, with limit values tested where the code compares. A limit value counts as a class of its own. A one-line predicate earns one data-driven test: a row per class, with the expected answer as a column. Its name is true of every row, as in "a loan is late only after its due date". A data-driven test makes one assertion over its table. A decision table earns one when every row yields the same kind of outcome (a value, a refusal, a side effect). Rows that differ in outcome kind, in setup, or by a branch in the body are separate tests. This holds where the boundary layer owns the rule: the values one rule refuses are rows of one test, as with an empty and a malformed date. Two rules on one form are two tests.
 
 A rule is covered when breaking it fails a test in the suite of the unit that owns it.
 
@@ -80,7 +80,7 @@ A double answers with what the test gave it, and the test asserts the outcome. A
 
 *Recorded gap:* the existing suite stubs repositories with Mockito, and that usage may stay. A new test reaches for a real implementation or a hand-written double first; a Mockito stub is a conscious exception, chosen only when neither fits. A stub that answers any argument says nothing about which argument the code sent; where the argument is the behavior, the outcome shows it.
 
-*Recorded gap:* `VisitController`, `PetController` and `Visit` read the current date themselves, and their tests read it too. A slice that adds or changes a date rule passes the date in.
+*Recorded gap:* code and tests that call `LocalDate.now()` without a clock read the current date themselves. A slice that adds or changes a date rule passes the date in.
 
 More setup than assertion means the production code needs a simpler interface, not that the test needs mocks.
 
@@ -114,7 +114,7 @@ Production, persistence mapping, and tests construct the same way. There is no t
 
 **This project's persistence entities are the scoped exception** `architecture-principles.md` § Domain Core records. The framework instantiates them through a no-argument constructor and populates them through setters, so that sequence is their entry point. The named default is where the sequence lives, `anOwner()`, and a test that cares about one attribute sets that attribute on the default. Every other type realizes the rule in full.
 
-*Recorded gap:* most existing tests construct production types inline; a named default exists in `OwnerControllerTests`, `anOwner()`. A slice touching a test moves that test's construction behind the named defaults.
+*Recorded gap:* most existing tests construct production types inline; a constructor call on a persisted type in a test body shows it. A slice touching a test moves that test's construction behind the named defaults.
 
 ### Named Defaults
 
@@ -143,7 +143,7 @@ A computed value sits inside a whole expected object when the test writes the fu
 | Collection-aware assertions | No index access |
 | Only what the test owns | Another unit's values are covered by its own suite ([Coverage](#coverage)) |
 
-*Recorded gap:* six test classes use JUnit's assertions, `OwnerTests` and `ClinicServiceTests` among them. `I18nPropertiesSyncTest`, `PostgresIntegrationTests`, `PetClinicConcurrencyTests` and `OwnerControllerTests` branch or loop.
+*Recorded gap:* some existing tests import `org.junit.jupiter.api.Assertions`, and some branch or loop in a test body.
 
 ## Cleanup
 
@@ -163,7 +163,7 @@ Tests share code by composition, never by inheritance. A test class has no base 
 
 These form one shared vocabulary. A new test reuses it before it adds to it, and a test takes only the parts it reads.
 
-*Recorded gap:* the suite has no shared module for test values yet. The first irrelevant value or named default a second file needs creates it.
+*Recorded gap:* most existing test classes hold their values and named defaults privately. The first one that a second file needs moves to the shared module, which that slice creates if none exists.
 
 ## Edge Case and Boundary Testing
 
