@@ -204,7 +204,7 @@ All documentation, comments, and PRDs must follow the writing standards of the `
 
 - **TDD**: Write failing tests before production code. Bug fixes start with a reproducing test.
 - **Minimal mocking**: Tests prefer real value objects and real I/O. Mockito appears throughout the existing suite and is tolerated, not encouraged — new tests reach for real implementations or hand-written doubles first. The one sanctioned mock is Spring's `MockMvc`: it stands in for the HTTP transport while driving the real MVC dispatch, binding, and validation machinery — use it for controller tests.
-- **Testing principles**: See [`docs/testing-principles.md`](docs/testing-principles.md) for the test pyramid, coverage tripwire, BDD naming conventions, mocking policy, assertion patterns, data naming, and the agent decision checklist.
+- **Testing principles**: See [`docs/testing-principles.md`](docs/testing-principles.md) for the test pyramid, coverage tripwire, BDD naming conventions, mocking policy, assertion patterns, data naming, shared test code, and the Java realization.
 
 ## Scratch Directory
 
